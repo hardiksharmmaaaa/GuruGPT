@@ -166,30 +166,7 @@ function MainApp({ user, onLogout }) {
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-300 flex flex-col">
             <div className="sticky top-0 z-50">
-                <Header theme={theme} toggleTheme={toggleTheme} />
-                {user && (
-                    <div className="absolute right-20 top-4 flex items-center gap-3">
-                        <div className="flex items-center gap-2 bg-white/80 dark:bg-slate-800/80 backdrop-blur px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 shadow-sm">
-                            {user.picture ? (
-                                <img src={user.picture} alt={user.name} className="w-6 h-6 rounded-full" />
-                            ) : (
-                                <div className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center text-white text-xs font-bold">
-                                    {user.name?.charAt(0) || 'U'}
-                                </div>
-                            )}
-                            <span className="text-sm font-medium text-slate-700 dark:text-slate-200 hidden sm:block">
-                                {user.name}
-                            </span>
-                        </div>
-                        <button
-                            onClick={onLogout}
-                            className="p-2 text-slate-500 hover:text-red-500 transition-colors bg-white/80 dark:bg-slate-800/80 backdrop-blur rounded-full border border-slate-200 dark:border-slate-700 shadow-sm"
-                            title="Logout"
-                        >
-                            <LogOut className="w-5 h-5" />
-                        </button>
-                    </div>
-                )}
+                <Header theme={theme} toggleTheme={toggleTheme} user={user} onLogout={onLogout} />
             </div>
 
             <div className="flex flex-1 relative">

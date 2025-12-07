@@ -1,0 +1,39 @@
+.sidepanel {
+  height: calc(100vh - 4rem);
+  background-color: #f4f4f4;
+  transition: width 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #ddd;
+  flex-shrink: 0;
+}
+
+.sidepanel.open {
+  width: 250px;
+}
+
+.sidepanel.closed {
+  width: 50px;
+}
+
+.toggle-btn {
+  background-color: #ddd;
+  border: none;
+  cursor: pointer;
+  padding: 10px;
+  text-align: center;
+  font-size: 20px;
+}
+
+.toggle-btn:hover {
+  background-color: #ccc;
+}
+
+.sidepanel-content {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.sidepanel.closed .sidepanel-content {
+  display: none;
+}
