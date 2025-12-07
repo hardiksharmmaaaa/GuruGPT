@@ -35,12 +35,26 @@ class TutorRequest(BaseModel):
     language: str
     question: str
 
+class ChallengeSubmission(BaseModel):
+    user_code: str
+    problem_statement: str
+    language: str
+
+
+class CodingChallenge(BaseModel):
+    problem_statement: str
+    initial_code: str
+    solution_code: str
+    language: str
+    test_cases: Optional[list[dict]] = None
+
 class TutorResponse(BaseModel):
     answer: str
     subject: str
     level: str
     learning_style: str
     language: str
+    coding_challenge: Optional[CodingChallenge] = None
 
 @app.get("/")
 async def root():
@@ -81,7 +95,29 @@ Please tailor your response to:
 - Respond in {request.language}
 - Focus on the {request.subject} subject area
 
-IMPORTANT FORMATTING REQUIREMENTS:
+IMPORTANT INSTRUCTIONS FOR CODING EXERCISES:
+If the user is asking for a coding exercise, or if the "Hands-on" or "Kinesthetic" learning style is selected for a programming topic, you MUST provide a dedicated coding challenge.
+To do this, you must include a distinct JSON block in your response containing the challenge details.
+Format the JSON block explicitly like this:
+
+```json_challenge
+{{
+  "problem_statement": "Brief description of the task",
+  "initial_code": "Starter code for the user",
+  "solution_code": "The correct solution code",
+  "language": "python", // or javascript, java, etc.
+  "test_cases": [ // Optional
+    {{"input": "...", "expected": "..."}}
+  ]
+}}
+```
+
+CRITICAL: When providing a coding challenge, do NOT include the full solution code or implementation in the main text response (the 'answer' field). 
+- The text response should only explain the *concepts*, the *problem statement*, and *hints* if necessary.
+- The user must write the code themselves in the provided editor.
+- Do NOT show the answer in the text.
+
+IMPORTANT FORMATTING REQUIREMENTS for the textual explanation:
 - Use proper markdown formatting with clear headings (##, ###)
 - Put ALL code examples in code blocks using ```language syntax
 - Structure your response with clear sections
@@ -104,15 +140,33 @@ Provide a clear, engaging, and educational response that helps the student learn
         # Make API call to Gemini
         response = model.generate_content(prompt)
         
-        answer = response.text
+        answer_text = response.text
+        coding_challenge = None
+        
+        # Parse for coding challenge JSON
+        import re
+        import json
+        
+        json_match = re.search(r'```json_challenge\s*({.*?})\s*```', answer_text, re.DOTALL)
+        if json_match:
+            try:
+                json_str = json_match.group(1)
+                challenge_data = json.loads(json_str)
+                coding_challenge = CodingChallenge(**challenge_data)
+                # Remove the JSON block from the displayed answer to avoid duplication
+                answer_text = answer_text.replace(json_match.group(0), "")
+            except Exception as parse_err:
+                print(f"Error parsing coding challenge JSON: {parse_err}")
+                
         print(f"Gemini API response received successfully")
         
         return TutorResponse(
-            answer=answer,
+            answer=answer_text,
             subject=request.subject,
             level=request.level,
             learning_style=request.learning_style,
-            language=request.language
+            language=request.language,
+            coding_challenge=coding_challenge
         )
         
     except Exception as e:
@@ -136,6 +190,50 @@ Provide a clear, engaging, and educational response that helps the student learn
             )
         
         raise HTTPException(status_code=500, detail=f"Error generating answer: {str(e)}")
+
+@app.post("/verify-challenge")
+async def verify_challenge(submission: ChallengeSubmission):
+    try:
+        if not GEMINI_API_KEY or not model:
+             raise HTTPException(status_code=500, detail="Gemini API not configured")
+        
+        prompt = f"""You are a code evaluator.
+        
+Problem: {submission.problem_statement}
+Language: {submission.language}
+
+User's Code:
+```{submission.language}
+{submission.user_code}
+```
+
+Please evaluate if the user's code correctly solves the problem. 
+- Ignore minor syntax errors if the logic is sound, but prefer correct syntax.
+- If it works, return valid=True.
+- Provide brief feedback.
+
+Return your response in this JSON format ONLY:
+{{
+  "is_correct": boolean,
+  "feedback": "string"
+}}
+"""
+        response = model.generate_content(prompt)
+        text = response.text
+        
+        import json
+        import re
+        
+        # Clean up code blocks if present
+        text = re.sub(r'```json\n|```', '', text).strip()
+        
+        result = json.loads(text)
+        return result
+        
+    except Exception as e:
+        print(f"Error verifying challenge: {e}")
+        return {"is_correct": False, "feedback": f"Error verifying code: {str(e)}"}
+
 
 @app.get("/subjects")
 async def get_subjects():

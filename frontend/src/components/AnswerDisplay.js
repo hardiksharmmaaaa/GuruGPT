@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { atomDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import MermaidDiagram from '../MermaidDiagram';
+import CodingEnvironment from './CodingEnvironment';
 import { Sparkles, Copy, Check, RotateCcw } from 'lucide-react';
 
 const AnswerDisplay = ({ response, onReset }) => {
@@ -163,6 +164,10 @@ const AnswerDisplay = ({ response, onReset }) => {
                         {response.answer}
                     </ReactMarkdown>
                 </div>
+
+                {response.coding_challenge && (
+                    <CodingEnvironment challenge={response.coding_challenge} />
+                )}
             </div>
         </div>
     );
